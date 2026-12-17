@@ -1,5 +1,11 @@
 # Fields of Mistria — Android Compatibility Port (`arm64-v8a`)
 
+> **PortHub's fork** of [zwaetschge/fields-of-mistria-android](https://github.com/zwaetschge/fields-of-mistria-android), used by [PortHub](https://github.com/PepePondo/PortHub). All credit for the port goes to its author. Changes here:
+> - The game saves in `Android/media/ch.plum.fieldsofmistria.porthub`, the folder the launcher shows, instead of one other apps can't open. Saves in the old place are moved.
+> - It has its own app ID, so it installs next to the original.
+>
+> No game files are included; you need to own Fields of Mistria.
+
 **[Deutsch (README.de.md)](README.de.md)**
 
 A clean-room Android (`arm64-v8a`, Android 10+ / API 29+) compatibility layer and dynamic recompiler for the **Linux x86-64** version of *Fields of Mistria* (NPC Studio).
