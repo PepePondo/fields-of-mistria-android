@@ -137,6 +137,43 @@ public class Launcher extends Activity {
         return new File(homeDir(ctx), "FieldsOfMistria");
     }
 
+    /** Up to v0.1.8 the game wrote its saves to userDir instead. Moves what savesRoot doesn't have; never overwrites. */
+    static void moveOldSaves(Context ctx) {
+        File to = savesRoot(ctx);
+        File from = new File(userDir(ctx), "FieldsOfMistria");
+        if (from.isDirectory() && !from.equals(to)) moveMissing(from, to);
+    }
+
+    private static void moveMissing(File from, File to) {
+        File[] fs = from.listFiles();
+        if (fs == null) return;
+        to.mkdirs();
+        for (File f : fs) {
+            File out = new File(to, f.getName());
+            if (f.isDirectory()) {
+                moveMissing(f, out);
+            } else if (!out.exists() && !f.renameTo(out)) {
+                File part = new File(to, f.getName() + ".part");
+                try (InputStream is = new FileInputStream(f); OutputStream os = new FileOutputStream(part)) {
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = is.read(buf)) > 0) os.write(buf, 0, n);
+                } catch (IOException e) {
+                    part.delete();
+                    continue;
+                }
+                long when = f.lastModified();
+                if (part.length() == f.length() && part.renameTo(out)) {
+                    out.setLastModified(when);
+                    f.delete();
+                } else {
+                    part.delete();
+                }
+            }
+        }
+        from.delete();
+    }
+
     static long dirSizeBytes(File dir) {
         if (dir == null || !dir.exists()) return 0L;
         if (dir.isFile()) return dir.length();
@@ -171,6 +208,7 @@ public class Launcher extends Activity {
         importDir(this).mkdirs();
         userDir(this).mkdirs();
         homeDir(this).mkdirs();
+        moveOldSaves(this);
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
 

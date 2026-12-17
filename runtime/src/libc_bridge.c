@@ -688,12 +688,14 @@ static ssize_t do_getrandom(void *buf, size_t len)
 }
 static void imp_getrandom(SeCpu *c) { RET((int64_t)do_getrandom(AP(0), (size_t)A(1))); }
 
+static char *guest_home(void) { return ol_homedir[0] ? ol_homedir : ol_userdir; }
+
 static void imp_getenv(SeCpu *c)
 {
     const char *k = AS(0);
-    if (k && ol_userdir[0]) {
+    if (k && guest_home()[0]) {
         if (!strcmp(k, "HOME") || !strcmp(k, "XDG_DATA_HOME") || !strcmp(k, "XDG_CONFIG_HOME")) {
-            RET((uint64_t)(uintptr_t)ol_userdir);
+            RET((uint64_t)(uintptr_t)guest_home());
         }
     }
     RET((uint64_t)(uintptr_t)getenv(k));
@@ -716,7 +718,7 @@ static void imp_getpwuid_r(SeCpu *c)
         if (res) *res = NULL;
         RET(ERANGE);
     }
-    const char *home = ol_userdir[0] ? ol_userdir : (getenv("HOME") ? getenv("HOME") : "/tmp");
+    const char *home = guest_home()[0] ? guest_home() : (getenv("HOME") ? getenv("HOME") : "/tmp");
     size_t pos = 0;
     size_t n1 = (size_t)snprintf(buf + pos, buflen - pos, "player") + 1;
     char *name_p = buf + pos; pos += n1;

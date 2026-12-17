@@ -24,6 +24,7 @@
 uint64_t ol_image_base, ol_image_size, ol_code_lo, ol_code_hi, ol_entry;
 char ol_gamedir[1024];
 char ol_userdir[1024];
+char ol_homedir[1024];
 int  ol_trace;
 
 /* ------------------------------------------------------------------ logging */

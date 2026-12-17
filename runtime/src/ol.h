@@ -165,6 +165,7 @@ const char *ol_current_hostfn(void);
 /* ---- ELF image & JIT ---- */
 extern uint64_t ol_image_base, ol_image_size, ol_code_lo, ol_code_hi, ol_entry;
 extern char ol_gamedir[1024];   /* directory containing FieldsOfMistria, assets.zip, libfmod*.so.14 */
+extern char ol_homedir[1024];   /* the game's HOME: FieldsOfMistria/ with its saves and settings; empty: ol_userdir */
 extern char ol_userdir[1024];   /* writable directory for saves, config, jit_cache, logs */
 extern int  ol_trace;
 extern int  ol_gles_mode;

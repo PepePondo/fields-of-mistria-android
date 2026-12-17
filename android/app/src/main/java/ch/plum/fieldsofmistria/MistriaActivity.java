@@ -136,6 +136,7 @@ public class MistriaActivity extends SDLActivity {
         File homeDir = Launcher.homeDir(this);
         userDir.mkdirs();
         homeDir.mkdirs();
+        Launcher.moveOldSaves(this);
         seedBundledAotCache(this, new File(userDir, "jit_cache"));
         return new String[] {
             Launcher.gameDir(this).getAbsolutePath(),

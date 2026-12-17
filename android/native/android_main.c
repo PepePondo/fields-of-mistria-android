@@ -122,6 +122,7 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char *argv[])
     snprintf(ol_userdir, sizeof ol_userdir, "%s",
              argc > 2 ? argv[2] : "/sdcard/Android/data/ch.plum.fieldsofmistria/files/user");
     const char *home_dir = (argc > 3 && argv[3][0]) ? argv[3] : ol_userdir;
+    snprintf(ol_homedir, sizeof ol_homedir, "%s", home_dir);
 
     mkdir_p(ol_userdir);
     mkdir_p(home_dir);
