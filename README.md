@@ -82,7 +82,7 @@ FOM_KEY_PASSWORD=secret \
 |---|---|---|
 | Cranelift ARM64/x86-64 JIT & AOT | `jit/` | Clean-room x86-64 (`iced-x86`) → Cranelift IR → native code + relocatable disk cache |
 | 3-Module ELF64 Loader & Runtime | `runtime/src/elf_loader.c`, `libc_bridge.c` | Maps `FieldsOfMistria` + `libfmod*.so.14`, PT_TLS, `.eh_frame`, futex/pthread/glibc syscalls |
-| SDL3 3.4.8 Bridge | `runtime/src/sdl3_bridge.c` | All 60 SDL3 imports, GLES 3.0 context override, touch→mouse, FPS cap, lifecycle audio pause |
+| SDL3 3.4.8 Bridge | `runtime/src/sdl3_bridge.c` | SDL3 imports including fullscreen display modes, GLES 3.0 context override, touch→mouse, FPS cap, lifecycle audio pause |
 | OpenGL ES 3.0+ Bridge | `runtime/src/gl_bridge.c`, `gl_thunks.c` | Direct GL/GLES function dispatch preserving native `#version 300 es` detection |
 | FMOD ALSA & Offline Steam | `runtime/src/fmod_steam_bridge.c` | `dlopen("libasound.so.2")` → SDL3 AudioStream + offline `SteamAPI_*` stubs |
 | Android Launcher & Activity | `android/` | Bilingual EN/DE UI, SAF folder/ZIP64 importer, accessible saves, touch overlay, GitHub log export |

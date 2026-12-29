@@ -1,7 +1,7 @@
 /*
  * sdl3_bridge.c - Clean-room SDL3 (3.4.8) SysV AMD64 bridge for Fields of Mistria.
  *
- * Bridges all 60 SDL3 functions imported by FieldsOfMistria to native host/Android SDL3,
+ * Bridges SDL3 functions imported by FieldsOfMistria to native host/Android SDL3,
  * handles GLES 3.0 context selection on Android (activating glow's native #version 300 es path),
  * maps touch & virtual gamepad inputs, handles lifecycle pause/resume, and tracks FPS.
  */
@@ -230,6 +230,13 @@ static void imp_SDL_GetDesktopDisplayMode(SeCpu *c)
 {
     const SDL_DisplayMode *m = SDL_GetDesktopDisplayMode((SDL_DisplayID)AU(0));
     RET((uint64_t)(uintptr_t)m);
+}
+
+static void imp_SDL_GetFullscreenDisplayModes(SeCpu *c)
+{
+    /* The guest frees the returned pointer array through SDL_free. */
+    SDL_DisplayMode **modes = SDL_GetFullscreenDisplayModes((SDL_DisplayID)AU(0), (int *)AP(1));
+    RET((uint64_t)(uintptr_t)modes);
 }
 
 static void imp_SDL_CreateWindowWithProperties(SeCpu *c)
@@ -567,6 +574,7 @@ static const ol_export_t g_sdl3_exports[] = {
     {"SDL_GetPrimaryDisplay", imp_SDL_GetPrimaryDisplay},
     {"SDL_GetDisplayForWindow", imp_SDL_GetDisplayForWindow},
     {"SDL_GetDesktopDisplayMode", imp_SDL_GetDesktopDisplayMode},
+    {"SDL_GetFullscreenDisplayModes", imp_SDL_GetFullscreenDisplayModes},
     {"SDL_CreateWindowWithProperties", imp_SDL_CreateWindowWithProperties},
     {"SDL_DestroyWindow", imp_SDL_DestroyWindow},
     {"SDL_GetWindowID", imp_SDL_GetWindowID},
