@@ -760,6 +760,26 @@ fn gpr_info(reg: Register) -> Option<(usize, u32, bool)> {
     })
 }
 
+/// Register files with no state in `SeCpu`: MMX, AVX and AVX-512, control and debug registers.
+pub(crate) fn uses_unhandled_register(ins: &Instruction) -> bool {
+    (0..ins.op_count()).any(|op| {
+        if ins.op_kind(op) != OpKind::Register {
+            return false;
+        }
+        let r = ins.op_register(op);
+        r.is_mm()
+            || r.is_ymm()
+            || r.is_zmm()
+            || r.is_k()
+            || r.is_cr()
+            || r.is_dr()
+            || r.is_tr()
+            || r.is_bnd()
+            || r.is_tmm()
+            || (r.is_xmm() && xmm_index(r).is_none())
+    })
+}
+
 pub(crate) fn xmm_index(reg: Register) -> Option<usize> {
     use Register::*;
     Some(match reg {
@@ -2129,6 +2149,12 @@ impl<'a, 'b> Lowerer<'a, 'b> {
             self.b.ins().store(mf_trusted(), err_v, self.cpu, 440);
             self.b.ins().return_(&[err_v]);
             return Ok(true);
+        }
+
+        // The end of a jump table is a guess, so an entry can point into the middle of an instruction and
+        // decode as something the game never runs. That must not stop the compiler: only stop if it is reached.
+        if uses_unhandled_register(ins) {
+            return Ok(self.emit_unsupported(ins));
         }
 
         let m = ins.mnemonic();
@@ -3906,23 +3932,28 @@ impl<'a, 'b> Lowerer<'a, 'b> {
                 if let Some(ended) = self.lower_ext_insn(ins)? {
                     return Ok(ended);
                 }
-                // Fail-closed runtime stop with exact PC & mnemonic ID (no silent miscompilation).
-                if std::env::var_os("NINAH_JIT_VERBOSE").is_some() {
-                    let mut fmt = IntelFormatter::new();
-                    let mut text = String::new();
-                    fmt.format(ins, &mut text);
-                    eprintln!("se64_jit_unlowered pc=0x{pc:x} ins=\"{text}\"");
-                }
-                self.flush_state_to_cpu();
-                let fn_addr = self.helper_ptr(HelperId::Unsupported);
-                let pc_v = self.b.ins().iconst(types::I64, pc as i64);
-                let mid = self.b.ins().iconst(types::I32, m as u32 as i64);
-                let call = self.b.ins().call_indirect(self.sig_unsupported, fn_addr, &[self.cpu, pc_v, mid]);
-                let rc = self.b.inst_results(call)[0];
-                self.b.ins().return_(&[rc]);
-                return Ok(true);
+                return Ok(self.emit_unsupported(ins));
             }
         }
+    }
+
+    /// Fail-closed runtime stop with exact PC & mnemonic ID (no silent miscompilation).
+    fn emit_unsupported(&mut self, ins: &Instruction) -> bool {
+        let pc = ins.ip();
+        if std::env::var_os("NINAH_JIT_VERBOSE").is_some() {
+            let mut fmt = IntelFormatter::new();
+            let mut text = String::new();
+            fmt.format(ins, &mut text);
+            eprintln!("se64_jit_unlowered pc=0x{pc:x} ins=\"{text}\"");
+        }
+        self.flush_state_to_cpu();
+        let fn_addr = self.helper_ptr(HelperId::Unsupported);
+        let pc_v = self.b.ins().iconst(types::I64, pc as i64);
+        let mid = self.b.ins().iconst(types::I32, ins.mnemonic() as u32 as i64);
+        let call = self.b.ins().call_indirect(self.sig_unsupported, fn_addr, &[self.cpu, pc_v, mid]);
+        let rc = self.b.inst_results(call)[0];
+        self.b.ins().return_(&[rc]);
+        true
     }
 }
 

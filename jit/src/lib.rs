@@ -18,6 +18,8 @@ use core::ffi::{c_char, c_void, CStr};
 use std::sync::atomic::{AtomicPtr, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock, RwLock};
 
+/// The function being compiled, for the panic message.
+static COMPILING: AtomicU64 = AtomicU64::new(0);
 static LOG_HOOK: AtomicPtr<c_void> = AtomicPtr::new(core::ptr::null_mut());
 const MAX_CODE_RANGES: usize = 16;
 static CODE_LO: [AtomicU64; MAX_CODE_RANGES] = [const { AtomicU64::new(0) }; MAX_CODE_RANGES];
@@ -118,6 +120,7 @@ impl JitEngine {
         let pe = imgs.iter().find(|p| p.contains_code(target))?;
         let has_eh = pe.is_eh_entry(target);
 
+        COMPILING.store(target, Ordering::Relaxed);
         let decoded = match decoder::decode_function(pe, target, 0) {
             Ok(d) => d,
             Err(e) => {
@@ -200,6 +203,15 @@ pub unsafe extern "C" fn w64_jit_set_eh_hook(eh_call_fn: *mut c_void) {
 #[no_mangle]
 pub unsafe extern "C" fn w64_jit_set_log_hook(log_fn: *mut c_void) {
     LOG_HOOK.store(log_fn, Ordering::Release);
+    // A panic aborts the app. Without this its message only reaches the system log, which some phones hide.
+    static PANIC_HOOK: std::sync::Once = std::sync::Once::new();
+    PANIC_HOOK.call_once(|| {
+        let previous = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            jit_log(&format!("FATAL: [jit] compiling 0x{:x}: {info}", COMPILING.load(Ordering::Relaxed)));
+            previous(info);
+        }));
+    });
 }
 
 /// Returns 1 if `target` lies within the same `.pdata` RUNTIME_FUNCTION range as `func_va`.
