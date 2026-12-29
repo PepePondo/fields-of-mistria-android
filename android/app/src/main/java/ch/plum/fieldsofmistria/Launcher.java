@@ -60,7 +60,8 @@ public class Launcher extends Activity {
     static final String PREFS = "fieldsofmistria";
     static final String PREF_RES_MODE = "res_mode";     // 0=720p, 1=900p, 2=native, 3=540p
     static final String PREF_FPS_CAP = "fps_cap";       // 60, 30, 0
-    static final String PREF_TOUCH_MODE = "touch_mode"; // 0=Auto, 1=Always On, 2=Off
+    static final String PREF_TOUCH_MODE = "touch_mode"; // 0=Auto, 1=Always On, 2=Off, 3=PortHub
+    static final int SHARED_TOUCH = 3;
 
     private TextView status;
     private ProgressBar bar;
@@ -307,14 +308,14 @@ public class Launcher extends Activity {
         col.addView(sectionHeader(R.string.section_controls, accent));
         RadioGroup touchGroup = new RadioGroup(this);
         touchGroup.setOrientation(LinearLayout.VERTICAL);
-        int[] touchLabels = { R.string.touch_auto, R.string.touch_on, R.string.touch_off };
-        int curTouch = prefs.getInt(PREF_TOUCH_MODE, 0);
+        int[] touchLabels = { R.string.touch_auto, R.string.touch_on, R.string.touch_off, R.string.touch_porthub };
+        int curTouch = prefs.getInt(PREF_TOUCH_MODE, SHARED_TOUCH);
         for (int i = 0; i < touchLabels.length; i++) {
             touchGroup.addView(makeRadio(2200 + i, touchLabels[i], textMain, accentTint));
         }
-        touchGroup.check(2200 + Math.max(0, Math.min(2, curTouch)));
+        touchGroup.check(2200 + Math.max(0, Math.min(SHARED_TOUCH, curTouch)));
         touchGroup.setOnCheckedChangeListener((g, id) ->
-                prefs.edit().putInt(PREF_TOUCH_MODE, Math.max(0, Math.min(2, id - 2200))).apply());
+                prefs.edit().putInt(PREF_TOUCH_MODE, Math.max(0, Math.min(SHARED_TOUCH, id - 2200))).apply());
         col.addView(touchGroup);
 
         // --- Saves & Cache ---
@@ -504,9 +505,9 @@ public class Launcher extends Activity {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         int resMode = prefs.getInt(PREF_RES_MODE, 0);
         int fpsCap = prefs.getInt(PREF_FPS_CAP, 60);
-        int touchMode = prefs.getInt(PREF_TOUCH_MODE, 0);
+        int touchMode = prefs.getInt(PREF_TOUCH_MODE, SHARED_TOUCH);
         String resStr = (resMode == 2) ? "Native" : (resMode == 1 ? "1600x900" : (resMode == 3 ? "960x540" : "1280x720"));
-        String touchStr = (touchMode == 1) ? "AlwaysOn" : (touchMode == 2 ? "Off" : "Auto");
+        String touchStr = touchMode == SHARED_TOUCH ? "PortHub" : (touchMode == 1) ? "AlwaysOn" : (touchMode == 2 ? "Off" : "Auto");
         double cacheMb = dirSizeBytes(new File(userDir(this), "jit_cache")) / (1024.0 * 1024.0);
 
         StringBuilder sb = new StringBuilder();
@@ -698,7 +699,7 @@ public class Launcher extends Activity {
         Intent i = new Intent(this, MistriaActivity.class);
         i.putExtra(PREF_RES_MODE, prefs.getInt(PREF_RES_MODE, 0));
         i.putExtra(PREF_FPS_CAP, prefs.getInt(PREF_FPS_CAP, 60));
-        i.putExtra(PREF_TOUCH_MODE, prefs.getInt(PREF_TOUCH_MODE, 0));
+        i.putExtra(PREF_TOUCH_MODE, prefs.getInt(PREF_TOUCH_MODE, SHARED_TOUCH));
         startActivity(i);
     }
 }

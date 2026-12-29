@@ -24,8 +24,9 @@
     <string name="fps_uncapped">Uncapped</string>
 
     <string name="section_controls">Touch Controls</string>
-    <string name="touch_auto">Auto (Hide when gamepad is used)</string>
-    <string name="touch_on">Always On</string>
+    <string name="touch_porthub">PortHub (shared controller or custom layout)</string>
+    <string name="touch_auto">Original buttons (hide when gamepad is used)</string>
+    <string name="touch_on">Original buttons (always on)</string>
     <string name="touch_off">Off (Touchscreen click &amp; external gamepad only)</string>
 
     <string name="section_saves_cache">Saves &amp; Cache</string>

@@ -42,7 +42,15 @@ Ein Clean-Room-Kompatibilitätsport und dynamischer Recompiler für Android (`ar
 
 ---
 
+## Touch-Steuerung in der PortHub-Version
+
+Unter **Touch-Steuerung** ist **PortHub** die Voreinstellung, sofern noch keine Auswahl gespeichert ist. **Originaltasten** bietet das bisherige Layout mit automatischem Ausblenden oder dauerhafter Anzeige. **Aus** lässt direktes Antippen und externe Controller zu.
+
+Mit **PortHub → Edit touch layout** lassen sich Tasten im Spiel verschieben und skalieren. **Save** speichert die Änderungen für dieses Spiel. Mit kompatiblen, offiziell signierten Apps lässt sich das gemeinsame Layout in PortHub unter **Settings → Controller & touch** bearbeiten und nach Spielende unter **Game settings → Controls** wiederherstellen. Beim direkten Start bleibt das letzte Layout verfügbar.
+
 ## Selbst bauen (Docker — Lazy JIT & Self-Build AOT)
+
+`build.sh` ruft `bash tools/fetch_deps.sh` automatisch auf. Vor einem direkten Gradle-Build diesen Schritt manuell ausführen. Das Skript prüft die [PortHub-Quellen](https://github.com/PepePondo/PortHub/tree/027d4f5253806cb285c85eceb9a9917f77ca7fe8/tools/bridge) und die Lizenz anhand von `tools/porthub.sha256`.
 
 Benötigt Docker (oder Podman) sowie `python3` / `curl`.
 
@@ -63,4 +71,4 @@ Kompiliert alle 29.058 ELF64-Funktionen nach `aarch64-linux-android` (~70 MiB Co
 
 ## Lizenz
 
-Clean-Room-Laufzeit, JIT und Android-Launcher stehen unter der MIT-Lizenz (siehe [LICENSE](LICENSE)). *Fields of Mistria* ist © NPC Studio.
+Der ursprüngliche Port bleibt unter der [MIT-Lizenz](LICENSE). Für die PortHub-Steuerung gilt die [GPLv3](https://github.com/PepePondo/PortHub/blob/027d4f5253806cb285c85eceb9a9917f77ca7fe8/LICENSE). Kombinierte Builds unter GPLv3 mit dem zugehörigen Quellcode einschließlich der festen Abhängigkeiten und Build-Skripte weitergeben. Die Lizenz liegt in der APK unter `assets/PortHub-GPL-3.0.txt`. *Fields of Mistria* ist © NPC Studio.

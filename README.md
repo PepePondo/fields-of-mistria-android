@@ -48,7 +48,15 @@ A clean-room Android (`arm64-v8a`, Android 10+ / API 29+) compatibility layer an
 
 ---
 
+## Touch controls in the PortHub build
+
+Under **Touch Controls**, choose **PortHub** for the shared controller. This is the default if you haven't chosen a mode. Your previous choice is preserved. Choose **Original buttons** for the keyboard and wheel layout, with automatic hiding or always on. **Off** keeps direct taps and physical controllers.
+
+Tap **PortHub → Edit touch layout** during play to move or resize controls. Tap **Save** to keep the changes for this game. With compatible, officially signed apps, you can also edit the default in PortHub under **Settings → Controller & touch** or restore it under **Game settings → Controls** after exiting. The last saved layout works when launched directly.
+
 ## Building from Source (Docker — Lazy JIT & Self-Build AOT)
+
+`build.sh` runs `bash tools/fetch_deps.sh` automatically. Run it first for a direct Gradle build. It fetches the [PortHub controller sources](https://github.com/PepePondo/PortHub/tree/027d4f5253806cb285c85eceb9a9917f77ca7fe8/tools/bridge) and licence at a fixed revision and checks them against `tools/porthub.sha256`.
 
 Requires Docker (or Podman) and `python3` / `curl`.
 
@@ -89,4 +97,4 @@ FOM_KEY_PASSWORD=secret \
 
 ## License
 
-Clean-room runtime, JIT, and Android launcher code are licensed under the MIT License (see [LICENSE](LICENSE)). *Fields of Mistria* is © NPC Studio.
+The original port remains [MIT-licensed](LICENSE). PortHub's controller is [GPLv3](https://github.com/PepePondo/PortHub/blob/027d4f5253806cb285c85eceb9a9917f77ca7fe8/LICENSE). Distribute combined builds under GPLv3 with the corresponding source, including the pinned dependencies and build scripts. The APK includes the PortHub licence in `assets/PortHub-GPL-3.0.txt`. *Fields of Mistria* is © NPC Studio.

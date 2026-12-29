@@ -1,8 +1,27 @@
 #!/usr/bin/env bash
-# Fetch open-source third-party dependencies (SDL3 3.4.8) into third_party/ (gitignored).
+# Fetch pinned open-source build dependencies into third_party/ (gitignored).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+# Build only. No controller code, layouts or APKs are downloaded at run time.
+PORT_REV=027d4f5253806cb285c85eceb9a9917f77ca7fe8
+(
+    mkdir -p "$ROOT/third_party/porthub"
+    cd "$ROOT/third_party/porthub"
+    if ! sha256sum -c "$ROOT/tools/porthub.sha256" >/dev/null 2>&1; then
+        while read -r digest file; do
+            mkdir -p "$(dirname "$file")"
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/PepePondo/PortHub/$PORT_REV/$file" -o "$file.part"
+            printf '%s  %s\n' "$digest" "$file.part" | sha256sum -c -
+            mv "$file.part" "$file"
+        done < "$ROOT/tools/porthub.sha256"
+        sha256sum -c "$ROOT/tools/porthub.sha256"
+    fi
+    mkdir -p ../porthub-notices
+    cp LICENSE ../porthub-notices/PortHub-GPL-3.0.txt
+)
+
 SDL_VER="3.4.8"
 SDL_DIR="$ROOT/third_party/SDL3-${SDL_VER}"
 
