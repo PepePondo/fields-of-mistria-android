@@ -5,6 +5,9 @@
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <queries>
+        <package android:name="dev.porthub" />
+    </queries>
 
     <!-- allowNativeHeapPointerTagging=false: x86-64 guest code treats heap pointers as
          plain 64-bit integers; ARM64 TBI tags in the top byte break pointer math.
@@ -16,6 +19,14 @@
         android:allowNativeHeapPointerTagging="false"
         android:hardwareAccelerated="true"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+
+        <!-- Runs alongside MistriaActivity so it can reject writes while the game is open.
+             Checks the calling package and PortHub release signer before accepting any call. -->
+        <provider
+            android:name="dev.porthub.touch.StandaloneTouchProvider"
+            android:authorities="${applicationId}.porthub"
+            android:process=":game"
+            android:exported="true" />
 
         <activity
             android:name=".Launcher"

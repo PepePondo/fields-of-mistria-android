@@ -40,9 +40,7 @@ EOF
     esac
 done
 
-if [ ! -f "$ROOT/third_party/SDL3-3.4.8/CMakeLists.txt" ]; then
-    bash "$ROOT/tools/fetch_deps.sh"
-fi
+bash "$ROOT/tools/fetch_deps.sh"
 
 if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
     IMAGE="fieldsofmistria-build:1"

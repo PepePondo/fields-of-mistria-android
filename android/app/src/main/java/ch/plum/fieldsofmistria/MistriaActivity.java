@@ -22,6 +22,9 @@ import android.widget.RelativeLayout;
 import android.widget.TextView;
 
 import org.libsdl.app.SDLActivity;
+import dev.porthub.touch.SdlPad;
+import dev.porthub.touch.StandaloneTouchProvider;
+import dev.porthub.touch.TouchOverlay;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -33,7 +36,7 @@ import java.io.InputStream;
  * Touch design:
  * - Open screen area is NEVER swallowed: tapping anywhere outside overlay buttons delivers a direct
  *   mouse click to menus, dialogue boxes, and hotbar slots.
- * - Overlay buttons emit exact Fields of Mistria keyboard/wheel bindings so physical Bluetooth/USB
+ * - PortHub's layout drives SDL's virtual gamepad. The original buttons still emit keyboard/wheel bindings so physical Bluetooth/USB
  *   controllers pass straight through SDL3 natively without conflict.
  * - Auto mode hides the touch overlay on real controller input (ignoring Xiaomi/POCO phantom sensors)
  *   and smoothly restores it on touchscreen tap.
@@ -78,7 +81,9 @@ public class MistriaActivity extends SDLActivity {
 
     private int resMode = 0;
     private int fpsCap = 60;
-    private int touchMode = 0; // 0=Auto, 1=Always On, 2=Off
+    private int touchMode;
+    private TouchOverlay shared;
+    private boolean editing;
     private boolean touchOverlayVisible = false;
     private RelativeLayout touchOverlayRoot;
     private View stickKnob;
@@ -158,10 +163,12 @@ public class MistriaActivity extends SDLActivity {
                 ? getIntent().getIntExtra(Launcher.PREF_FPS_CAP, 60)
                 : prefs.getInt(Launcher.PREF_FPS_CAP, 60);
         touchMode = getIntent() != null && getIntent().hasExtra(Launcher.PREF_TOUCH_MODE)
-                ? getIntent().getIntExtra(Launcher.PREF_TOUCH_MODE, 0)
-                : prefs.getInt(Launcher.PREF_TOUCH_MODE, 0);
+                ? getIntent().getIntExtra(Launcher.PREF_TOUCH_MODE, Launcher.SHARED_TOUCH)
+                : prefs.getInt(Launcher.PREF_TOUCH_MODE, Launcher.SHARED_TOUCH);
 
         super.onCreate(savedInstanceState);
+        if (mBrokenLibraries) return;
+        StandaloneTouchProvider.setRunning(true);
 
         if (fpsCap > 0) {
             nativeSetenv("FOM_FPS_CAP", String.valueOf(fpsCap));
@@ -184,26 +191,74 @@ public class MistriaActivity extends SDLActivity {
             }
         }
 
-        if (touchMode != 2) {
+        if (touchMode == Launcher.SHARED_TOUCH) {
+            shared = new TouchOverlay(this, StandaloneTouchProvider.trustedHost(this), new SharedInput());
+        } else if (touchMode != 2) {
             installTouchOverlay();
         }
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (shared != null) {
+            if (hasFocus) shared.show();
+            else shared.pause();
+        }
+    }
+
+    private final class SharedInput extends SdlPad implements TouchOverlay.Backend {
+        private final int[] origin = new int[2];
+        private boolean touching;
+
+        @Override protected void axis(int index, short value) { nativeInjectGamepadAxis(index, value); }
+        @Override protected void button(int index, boolean down) { nativeInjectGamepadButton(index, down); }
+        @Override public void pad(int buttons, float[] axes) {
+            if (!editing) update(buttons, axes);
+        }
+
+        // TouchOverlay gives us window pixels. SDL expects coordinates relative to
+        // the visible surface, including when its render buffer is fixed at 720p.
+        @Override public void touch(float x, float y, boolean down) {
+            if (editing || mSurface == null || (!down && !touching)) return;
+            mSurface.getLocationInWindow(origin);
+            int action = !down ? MotionEvent.ACTION_UP : touching ? MotionEvent.ACTION_MOVE : MotionEvent.ACTION_DOWN;
+            touching = down;
+            SDLActivity.onNativeTouch(0, 0, action,
+                    (x - origin[0]) / Math.max(1, mSurface.getWidth() - 1),
+                    (y - origin[1]) / Math.max(1, mSurface.getHeight() - 1), down ? 1f : 0f);
+        }
+
+        @Override public void suspend(boolean on) {
+            if (on) release();
+            editing = on;
+        }
+
+        @Override public void exit() { finish(); }
     }
 
     // SDL may suspend the guest before it can poll a background event.
     private static native void nativeSetAudioPaused(boolean paused);
 
     @Override protected void onPause() {
+        if (shared != null) shared.pause();
         if (!mBrokenLibraries) nativeSetAudioPaused(true);
         super.onPause();
     }
 
     @Override protected void onResume() {
         super.onResume();
+        if (shared != null) shared.resume();
         if (!mBrokenLibraries) nativeSetAudioPaused(false);
     }
 
     @Override protected void onDestroy() {
+        if (shared != null) {
+            shared.pause();
+            shared.destroy();
+            shared = null;
+        }
         super.onDestroy();
+        StandaloneTouchProvider.setRunning(false);
         if (isFinishing()) {
             System.exit(0);
         }
@@ -363,6 +418,7 @@ public class MistriaActivity extends SDLActivity {
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        if (editing && event.getAction() == KeyEvent.ACTION_DOWN && isControllerKeyEvent(event)) return true;
         if (touchMode == 0 && touchOverlayVisible && isControllerKeyEvent(event)) {
             setTouchOverlayVisible(false);
         }
@@ -370,6 +426,7 @@ public class MistriaActivity extends SDLActivity {
     }
 
     @Override public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (editing && event.isFromSource(InputDevice.SOURCE_JOYSTICK) && hasActiveJoystickAxis(event)) return true;
         if (touchMode == 0 && touchOverlayVisible
                 && (event.getSource() & InputDevice.SOURCE_JOYSTICK) != 0
                 && event.getAction() == MotionEvent.ACTION_MOVE
