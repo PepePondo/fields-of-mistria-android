@@ -3,6 +3,8 @@
 #include <assert.h>
 #include <stdarg.h>
 #include "../runtime/src/fmod_steam_bridge.c"
+#define SDL_MAIN_HANDLED
+#include <SDL3/SDL_main.h>
 
 void ol_log(const char *fmt, ...)
 {
@@ -48,7 +50,9 @@ static int submit(alsa_pcm_t *p)
 
 int main(void)
 {
+    SDL_SetMainReady();
     assert(SDL_Init(SDL_INIT_AUDIO));
+    fom_audio_set_ready(1);
     SDL_AudioSpec spec = { .format = SDL_AUDIO_S16, .channels = 2, .freq = 48000 };
     alsa_pcm_t p = { .hw = { ALSA_FMT_S16_LE, 48000, 2, 1024, 4096 },
                      .audio_ok = 1, .bps = 2, .q_min = INT32_MAX };

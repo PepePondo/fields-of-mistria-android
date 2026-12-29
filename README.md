@@ -93,6 +93,7 @@ FOM_KEY_PASSWORD=secret \
 | SDL3 3.4.8 Bridge | `runtime/src/sdl3_bridge.c` | SDL3 imports including fullscreen display modes, GLES 3.0 context override, touch→mouse, FPS cap, lifecycle audio pause |
 | OpenGL ES 3.0+ Bridge | `runtime/src/gl_bridge.c`, `gl_thunks.c` | Direct GL/GLES function dispatch preserving native `#version 300 es` detection |
 | FMOD ALSA & Offline Steam | `runtime/src/fmod_steam_bridge.c` | `dlopen("libasound.so.2")` → SDL3 AudioStream + offline `SteamAPI_*` stubs |
+| Crash report | `android/native/crash_report.c` | Writes the signal, native calls and game code addresses of a crash into `runtime.log`; the exported log also shows Android's exit reason (Android 11+) |
 | Android Launcher & Activity | `android/` | Bilingual EN/DE UI, SAF folder/ZIP64 importer, accessible saves, touch overlay, GitHub log export |
 
 ## License

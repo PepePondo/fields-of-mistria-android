@@ -24,6 +24,7 @@ add_subdirectory(${ROOT}/third_party/SDL3-3.4.8 sdl3)
 
 add_library(main SHARED
     android_main.c
+    crash_report.c
     ${RT}/elf_loader.c
     ${RT}/fmt_sysv.c
     ${RT}/libc_bridge.c

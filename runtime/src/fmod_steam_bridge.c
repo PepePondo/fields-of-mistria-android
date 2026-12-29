@@ -64,6 +64,9 @@ typedef struct {
 static pthread_mutex_t g_audio_mu = PTHREAD_MUTEX_INITIALIZER;
 static alsa_pcm_t     *g_active_pcm = NULL;
 static _Atomic int     g_audio_paused = 0;
+// SDL_WasInit(SDL_INIT_AUDIO) is already true while SDL is still choosing a driver, and FMOD's
+// mixer runs on its own thread. Only this says that a stream can be opened.
+static _Atomic int     g_audio_ready = 0;
 
 static uint64_t audio_now_ns(void)
 {
@@ -79,6 +82,23 @@ void fom_audio_set_paused(int paused)
     if (g_active_pcm && g_active_pcm->stream) {
         if (paused) SDL_PauseAudioStreamDevice(g_active_pcm->stream);
         else SDL_ResumeAudioStreamDevice(g_active_pcm->stream);
+    }
+    pthread_mutex_unlock(&g_audio_mu);
+}
+
+// Called with 1 after SDL's audio has started, and with 0 before it is shut down.
+void fom_audio_set_ready(int ready)
+{
+    pthread_mutex_lock(&g_audio_mu);
+    g_audio_ready = ready ? 1 : 0;
+    alsa_pcm_t *p = g_active_pcm;
+    if (p && ready && !p->stream) p->retry_after_ns = 0; // the mixer opens it on its next write
+    if (p && !ready && p->stream) {
+        // SDL frees its streams when it quits.
+        SDL_AudioStream *s = p->stream;
+        p->audio_ok = 0;
+        p->stream = NULL;
+        SDL_DestroyAudioStream(s);
     }
     pthread_mutex_unlock(&g_audio_mu);
 }
@@ -269,7 +289,12 @@ static void open_playback_locked(alsa_pcm_t *p)
     if (p->stream) { SDL_DestroyAudioStream(p->stream); p->stream = NULL; }
     p->audio_ok = p->stalled = 0;
     reset_audio_stats(p, 0);
-    if (SDL_WasInit(SDL_INIT_AUDIO)) {
+    if (!g_audio_ready) {
+        ol_log("[audio] waiting for SDL's audio to start");
+        p->retry_after_ns = 0;
+        return;
+    }
+    {
         p->stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
         if (p->stream) {
             int dev_frames = 0;
@@ -295,16 +320,16 @@ static void open_playback_locked(alsa_pcm_t *p)
 static void recover_playback(alsa_pcm_t *p)
 {
     pthread_mutex_lock(&g_audio_mu);
-    if (g_active_pcm == p && !g_audio_paused) {
+    if (g_active_pcm == p && !g_audio_paused && g_audio_ready) {
         uint64_t now = audio_now_ns();
         if (p->stream && SDL_GetAudioStreamDevice(p->stream) &&
             SDL_AudioStreamDevicePaused(p->stream) && SDL_ResumeAudioStreamDevice(p->stream)) {
             ol_log("[audio] resumed unexpectedly paused SDL device");
         } else if (now >= p->retry_after_ns &&
                    (!p->stream || p->stat_dropped >= p->hw.rate)) {
-            // At least one second of lost audio in the sampling window.
-            ol_log("[audio] reopening SDL output after %llu dropped frames",
-                   (unsigned long long)p->stat_dropped);
+            // At least one second of lost audio in the sampling window, or no stream yet.
+            ol_log("[audio] %s SDL output after %llu dropped frames",
+                   p->stream ? "reopening" : "opening", (unsigned long long)p->stat_dropped);
             open_playback_locked(p);
             p->retry_after_ns = audio_now_ns() + 10000000000ULL;
         }

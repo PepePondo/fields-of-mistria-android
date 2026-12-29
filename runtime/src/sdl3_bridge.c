@@ -161,6 +161,7 @@ static void imp_SDL_Init(SeCpu *c)
     /* Keep audio ready so FMOD's ALSA shim can open an SDL3 AudioStream */
     flags |= SDL_INIT_AUDIO;
     bool ok = SDL_Init(flags);
+    if (ok) fom_audio_set_ready(1);
     ol_log("[sdl3] SDL_Init(%#x) -> %d (video=%s, gles=%d)",
            (unsigned)flags, (int)ok,
            SDL_GetCurrentVideoDriver() ? SDL_GetCurrentVideoDriver() : "none",
@@ -171,19 +172,26 @@ static void imp_SDL_Init(SeCpu *c)
 static void imp_SDL_InitSubSystem(SeCpu *c)
 {
     init_sdl3_env();
-    bool ok = SDL_InitSubSystem((SDL_InitFlags)AU(0));
+    SDL_InitFlags flags = (SDL_InitFlags)AU(0);
+    bool ok = SDL_InitSubSystem(flags);
+    if (ok && (flags & SDL_INIT_AUDIO)) fom_audio_set_ready(1);
     RET(ok ? 1 : 0);
 }
 
 static void imp_SDL_QuitSubSystem(SeCpu *c)
 {
-    SDL_QuitSubSystem((SDL_InitFlags)AU(0));
+    SDL_InitFlags flags = (SDL_InitFlags)AU(0);
+    if (flags & SDL_INIT_AUDIO) fom_audio_set_ready(0);
+    SDL_QuitSubSystem(flags);
+    /* Subsystems are counted: audio stays on while something else still uses it. */
+    if ((flags & SDL_INIT_AUDIO) && SDL_WasInit(SDL_INIT_AUDIO)) fom_audio_set_ready(1);
     RETV();
 }
 
 static void imp_SDL_Quit(SeCpu *c)
 {
     ol_log("[sdl3] SDL_Quit (frames=%llu)", (unsigned long long)ol_swap_frames);
+    fom_audio_set_ready(0);
     SDL_Quit();
     RETV();
 }

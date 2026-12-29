@@ -202,6 +202,11 @@ uint64_t ol_gl_get_thunk_lazy(const char *name);
 
 /* Android virtual input & lifecycle helpers (implemented in sdl3_bridge.c / fmod_steam_bridge.c) */
 void fom_audio_set_paused(int paused);
+void fom_audio_set_ready(int ready);
+/* For the crash handler: the guest registers of a thread, or NULL. Takes no locks. */
+const SeCpu *ol_cpu_of_thread(int tid);
+/* For the crash handler: "module+offset" of a guest code address, or 0 if it isn't one. */
+int      ol_guest_module(uint64_t va, const char **name, uint64_t *off);
 void fom_inject_key(int scancode, int keycode, int down);
 void fom_inject_gamepad_button(int button, int down);
 void fom_inject_gamepad_axis(int axis, int16_t value);

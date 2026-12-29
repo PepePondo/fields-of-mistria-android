@@ -1,6 +1,8 @@
 package ch.plum.fieldsofmistria;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -522,6 +524,7 @@ public class Launcher extends Activity {
         sb.append(String.format(Locale.US, "Data: installed=%s | jitCache=%.1f MB\n\n",
                 GameImporter.installed(gameDir(this)), cacheMb));
 
+        appendLastExit(sb);
         appendLogTail(sb, new File(userDir(this), "runtime.log"), "runtime.log",
                 fullForExport ? (4L << 20) : (256L << 10));
         appendLogTail(sb, latestGameLog(userDir(this), savesRoot(this)), "FieldsOfMistria/log.txt",
@@ -539,6 +542,53 @@ public class Launcher extends Activity {
             }
         } catch (Throwable ignored) {}
         return sb.toString();
+    }
+
+    /** How Android says the last game session ended. It covers what the game can't log itself, such as running out of memory. */
+    private void appendLastExit(StringBuilder sb) {
+        if (Build.VERSION.SDK_INT < 30) return;
+        try {
+            ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+            ApplicationExitInfo last = null;
+            for (ApplicationExitInfo e : am.getHistoricalProcessExitReasons(null, 0, 0)) {
+                if (e.getProcessName().endsWith(":game") && (last == null || e.getTimestamp() > last.getTimestamp())) last = e;
+            }
+            sb.append("--- last game exit (Android) ---\n");
+            // The game keeps writing its log until it ends. An older exit belongs to an earlier session.
+            File log = new File(userDir(this), "runtime.log");
+            if (last == null || last.getTimestamp() + 2000 < log.lastModified()) {
+                sb.append("none recorded for this session\n\n");
+                return;
+            }
+            sb.append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date(last.getTimestamp())))
+              .append(" reason=").append(last.getReason()).append(" (").append(exitReason(last.getReason())).append(")")
+              .append(" status=").append(last.getStatus()).append(" importance=").append(last.getImportance())
+              .append(String.format(Locale.US, " pss=%.0f MB rss=%.0f MB", last.getPss() / 1024.0, last.getRss() / 1024.0))
+              .append("\n");
+            if (last.getDescription() != null) sb.append("description: ").append(last.getDescription()).append("\n");
+            sb.append("\n");
+        } catch (Throwable t) {
+            sb.append("could not be read: ").append(t).append("\n\n");
+        }
+    }
+
+    private static String exitReason(int r) {
+        switch (r) {
+            case ApplicationExitInfo.REASON_EXIT_SELF: return "game ended itself";
+            case ApplicationExitInfo.REASON_SIGNALED: return "killed by a signal";
+            case ApplicationExitInfo.REASON_LOW_MEMORY: return "low memory";
+            case ApplicationExitInfo.REASON_CRASH: return "Java crash";
+            case ApplicationExitInfo.REASON_CRASH_NATIVE: return "native crash";
+            case ApplicationExitInfo.REASON_ANR: return "not responding";
+            case ApplicationExitInfo.REASON_INITIALIZATION_FAILURE: return "failed to start";
+            case ApplicationExitInfo.REASON_PERMISSION_CHANGE: return "permission changed";
+            case ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE: return "used too many resources";
+            case ApplicationExitInfo.REASON_USER_REQUESTED: return "closed by the user";
+            case ApplicationExitInfo.REASON_USER_STOPPED: return "user stopped";
+            case ApplicationExitInfo.REASON_DEPENDENCY_DIED: return "a dependency died";
+            case ApplicationExitInfo.REASON_OTHER: return "stopped by Android";
+            default: return "unknown";
+        }
     }
 
     // The guest libc can resolve HOME to userDir even when Android/media is available.

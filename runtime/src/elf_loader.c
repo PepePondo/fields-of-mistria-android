@@ -11,11 +11,13 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#include <sys/syscall.h>
 #include <unistd.h>
 #ifdef __ANDROID__
 #include <android/log.h>
@@ -108,6 +110,18 @@ static int va_in_any_code(uint64_t va)
 {
     for (int i = 0; i < g_nmods; i++) {
         if (va >= g_mods[i].code_lo && va < g_mods[i].code_hi) return 1;
+    }
+    return 0;
+}
+
+int ol_guest_module(uint64_t va, const char **name, uint64_t *off)
+{
+    for (int i = 0; i < g_nmods; i++) {
+        if (va >= g_mods[i].code_lo && va < g_mods[i].code_hi) {
+            *name = g_mods[i].name;
+            *off = va - g_mods[i].bias;
+            return 1;
+        }
     }
     return 0;
 }
@@ -600,6 +614,16 @@ static __thread uint8_t *t_stack;
 static __thread size_t   t_stack_sz;
 static __thread uint8_t *t_tcb_mem;
 #define TCB_TOTAL_SZ 65536
+/* Guest threads by thread id, so the crash handler can find one without touching TLS. */
+#define MAX_CPU_SLOTS 256
+static struct { _Atomic int tid; SeCpu *_Atomic cpu; } g_cpus[MAX_CPU_SLOTS];
+static __thread int t_cpu_slot = -1;
+
+const SeCpu *ol_cpu_of_thread(int tid)
+{
+    for (int i = 0; i < MAX_CPU_SLOTS; i++) if (g_cpus[i].tid == tid) return g_cpus[i].cpu;
+    return NULL;
+}
 #define TCB_MID      32768
 
 void ol_thread_stack_info(void **addr_out, size_t *size_out)
@@ -655,10 +679,21 @@ void ol_thread_attach(SeCpu *c)
     c->step_limit = UINT64_MAX;
     c->error = SE_OK;
     t_cpu = c;
+    int tid = (int)syscall(SYS_gettid);
+    for (int i = 0; t_cpu_slot < 0 && i < MAX_CPU_SLOTS; i++) {
+        int none = 0;
+        if (atomic_compare_exchange_strong(&g_cpus[i].tid, &none, tid)) t_cpu_slot = i;
+    }
+    if (t_cpu_slot >= 0) g_cpus[t_cpu_slot].cpu = c;
 }
 
 void ol_thread_detach(void)
 {
+    if (t_cpu_slot >= 0) {
+        g_cpus[t_cpu_slot].cpu = NULL;
+        g_cpus[t_cpu_slot].tid = 0;
+        t_cpu_slot = -1;
+    }
     if (t_stack) { munmap(t_stack, t_stack_sz); t_stack = NULL; t_stack_sz = 0; }
     if (t_tcb_mem) { free(t_tcb_mem); t_tcb_mem = NULL; }
     t_cpu = NULL;

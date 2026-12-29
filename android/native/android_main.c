@@ -22,6 +22,8 @@
 #include <sys/system_properties.h>
 #include <unistd.h>
 
+void fom_install_crash_report(const char *log_path); /* crash_report.c */
+
 static void mkdir_p(const char *path)
 {
     char tmp[1024];
@@ -131,6 +133,7 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char *argv[])
     snprintf(logp, sizeof logp, "%s/runtime.log", ol_userdir);
     unlink(logp);
     setenv("OL_LOGFILE", logp, 0);
+    fom_install_crash_report(logp);
 
     char xdg_data[1200], xdg_cfg[1200], xdg_cache[1200];
     snprintf(xdg_data, sizeof xdg_data, "%s/data", home_dir);
