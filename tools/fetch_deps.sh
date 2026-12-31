@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 # Build only. No controller code, layouts or APKs are downloaded at run time.
-PORT_REV=027d4f5253806cb285c85eceb9a9917f77ca7fe8
+PORT_REV=f53cd56c99dae574f2f0895d2ce2b5beb85dbd3b
 (
     mkdir -p "$ROOT/third_party/porthub"
     cd "$ROOT/third_party/porthub"

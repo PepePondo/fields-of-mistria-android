@@ -50,7 +50,7 @@ Mit **PortHub → Edit touch layout** lassen sich Tasten im Spiel verschieben un
 
 ## Selbst bauen (Docker — Lazy JIT & Self-Build AOT)
 
-`build.sh` ruft `bash tools/fetch_deps.sh` automatisch auf. Vor einem direkten Gradle-Build diesen Schritt manuell ausführen. Das Skript prüft die [PortHub-Quellen](https://github.com/PepePondo/PortHub/tree/027d4f5253806cb285c85eceb9a9917f77ca7fe8/tools/bridge) und die Lizenz anhand von `tools/porthub.sha256`.
+`build.sh` ruft `bash tools/fetch_deps.sh` automatisch auf. Vor einem direkten Gradle-Build diesen Schritt manuell ausführen. Das Skript prüft die [PortHub-Quellen](https://github.com/PepePondo/PortHub/tree/f53cd56c99dae574f2f0895d2ce2b5beb85dbd3b/tools/bridge) und die Lizenz anhand von `tools/porthub.sha256`.
 
 Benötigt Docker (oder Podman) sowie `python3` / `curl`.
 
@@ -71,4 +71,4 @@ Kompiliert alle 29.058 ELF64-Funktionen nach `aarch64-linux-android` (~70 MiB Co
 
 ## Lizenz
 
-Der ursprüngliche Port bleibt unter der [MIT-Lizenz](LICENSE). Für die PortHub-Steuerung gilt die [GPLv3](https://github.com/PepePondo/PortHub/blob/027d4f5253806cb285c85eceb9a9917f77ca7fe8/LICENSE). Kombinierte Builds unter GPLv3 mit dem zugehörigen Quellcode einschließlich der festen Abhängigkeiten und Build-Skripte weitergeben. Die Lizenz liegt in der APK unter `assets/PortHub-GPL-3.0.txt`. *Fields of Mistria* ist © NPC Studio.
+Der ursprüngliche Port bleibt unter der [MIT-Lizenz](LICENSE). Für die PortHub-Steuerung gilt die [GPLv3](https://github.com/PepePondo/PortHub/blob/f53cd56c99dae574f2f0895d2ce2b5beb85dbd3b/LICENSE). Kombinierte Builds unter GPLv3 mit dem zugehörigen Quellcode einschließlich der festen Abhängigkeiten und Build-Skripte weitergeben. Die Lizenz liegt in der APK unter `assets/PortHub-GPL-3.0.txt`. *Fields of Mistria* ist © NPC Studio.

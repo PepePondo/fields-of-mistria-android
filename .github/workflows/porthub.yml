@@ -1,10 +1,15 @@
 # PortHub build of the Fields of Mistria port. Started by hand (Actions > PortHub > Run workflow).
 # Builds the APK without any game files (the Lazy JIT one) and publishes it as the latest release, which PortHub installs.
-# Without the signing secrets it only builds, as a check.
+# Untick "publish", or leave out the signing secrets, to only build: the APK is then kept with the run for a day.
 name: PortHub
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish it as the latest release
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -60,8 +65,16 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs fields-of-mistria-porthub.apk
           unzip -l fields-of-mistria-porthub.apk
 
+      - name: Keep the APK
+        if: ${{ !inputs.publish || env.KEYSTORE_BASE64 == '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: fields-of-mistria-porthub-test
+          path: fields-of-mistria-porthub.apk
+          retention-days: 1
+
       - name: Release
-        if: env.KEYSTORE_BASE64 != ''
+        if: inputs.publish && env.KEYSTORE_BASE64 != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
