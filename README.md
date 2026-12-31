@@ -56,7 +56,7 @@ Tap **PortHub → Edit touch layout** during play to move or resize controls. Ta
 
 ## Building from Source (Docker — Lazy JIT & Self-Build AOT)
 
-`build.sh` runs `bash tools/fetch_deps.sh` automatically. Run it first for a direct Gradle build. It fetches the [PortHub controller sources](https://github.com/PepePondo/PortHub/tree/027d4f5253806cb285c85eceb9a9917f77ca7fe8/tools/bridge) and licence at a fixed revision and checks them against `tools/porthub.sha256`.
+`build.sh` runs `bash tools/fetch_deps.sh` automatically. Run it first for a direct Gradle build. It fetches the [PortHub controller sources](https://github.com/PepePondo/PortHub/tree/f53cd56c99dae574f2f0895d2ce2b5beb85dbd3b/tools/bridge) and licence at a fixed revision and checks them against `tools/porthub.sha256`.
 
 Requires Docker (or Podman) and `python3` / `curl`.
 
@@ -98,4 +98,4 @@ FOM_KEY_PASSWORD=secret \
 
 ## License
 
-The original port remains [MIT-licensed](LICENSE). PortHub's controller is [GPLv3](https://github.com/PepePondo/PortHub/blob/027d4f5253806cb285c85eceb9a9917f77ca7fe8/LICENSE). Distribute combined builds under GPLv3 with the corresponding source, including the pinned dependencies and build scripts. The APK includes the PortHub licence in `assets/PortHub-GPL-3.0.txt`. *Fields of Mistria* is © NPC Studio.
+The original port remains [MIT-licensed](LICENSE). PortHub's controller is [GPLv3](https://github.com/PepePondo/PortHub/blob/f53cd56c99dae574f2f0895d2ce2b5beb85dbd3b/LICENSE). Distribute combined builds under GPLv3 with the corresponding source, including the pinned dependencies and build scripts. The APK includes the PortHub licence in `assets/PortHub-GPL-3.0.txt`. *Fields of Mistria* is © NPC Studio.
